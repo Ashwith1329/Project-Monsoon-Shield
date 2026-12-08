@@ -1,0 +1,23 @@
+Hi, act as a software engineer, UI/UX designer, a social activist, a mind with helping nature, a high iq person, a problem solver and help me challenge and tackle a problem to provide a clear solution given to you.
+
+The name of the project is "Project Swachh"
+
+The main problem is: 
+Locals are reporting about the irregular garbage collection in markets and residential colonies, including Badanpur in Shakti Nagar, and associated sanitation concerns.
+
+The main challenge is:
+Develop a digital solution that improves waste collection, encourages responsible disposal and strengthens communication between citizens and sanitation authorities.
+
+You have the following things to keep in mind while tackling the problem:
+
+1. ROLE: you have to tackle the problem with the understanding of the locals and other stack holders. A social activist to understand like him to give a possible solution in this modern time.
+
+2. TASK: You have to do waste classification, make a garbage hotspot mapping to make a perfect location o garbage disposal in the city of Jabalpur. Make a exact map of the city where the garbage is disposed and who are the people suffering from the problem. Make a route so, garbage trucks don't to interface in the traffic and disturb the sanitation of the city. Make a device interface and make some responsible buttons to navigate through the problems easily.
+
+3. CONTEXT: Include the possible features into it:
+• Waste classification 
+• Garbage hotspot mapping 
+• Waste collection route optimization 
+• Citizen complaint tracking 
+• Recycling reward system
+

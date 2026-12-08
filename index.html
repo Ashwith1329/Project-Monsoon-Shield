@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="liquid-glass">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Project Monsoon Shield — Jabalpur Urban Resilience &amp; Flood Command Center</title>
+  <meta name="description" content="Flagship multi-theme spatial web application for Jabalpur flood intelligence, Google Maps-style Leaflet GIS, uncovered drain alerts, Bargi Dam telemetry, and JMC citizen grievances." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a href="#mainStage" class="skip-link">Skip to main content</a>
+
+  <!-- ======================================================================
+       1. LIVE WATERFALL AMBIENT BACKDROP + DEPTH VIGNETTE
+       ====================================================================== -->
+  <div class="ambient-backdrop" aria-hidden="true">
+    <canvas id="waterfallCanvas" class="ambient-canvas"></canvas>
+    <video
+      id="waterfallVideo"
+      class="ambient-video"
+      autoplay
+      loop
+      muted
+      playsinline
+      preload="auto"
+    >
+      <source src="https://assets.mixkit.co/videos/preview/mixkit-waterfall-in-a-forest-2213-large.mp4" type="video/mp4" />
+    </video>
+    <div class="ambient-vignette"></div>
+    <div class="cyber-scanlines"></div>
+  </div>
+
+  <!-- ======================================================================
+       2. SIMULATED FLASH-FLOOD EARLY WARNING BANNER
+       ====================================================================== -->
+  <div id="ewsBanner" class="ews-banner glass-surface" role="alert" aria-live="polite">
+    <div class="ews-banner__inner">
+      <div class="ews-status-group">
+        <span class="ews-badge" id="ewsSeverityBadge">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="ewsBadgeLabel">Monsoon Watch</span>
+        </span>
+        <p class="ews-message" id="ewsMessage">
+          <strong>Bargi Dam Outflow:</strong> 4 Spillway Gates active (<span class="tabular">1,420 m³/s</span>). Narmada at Gwarighat <span class="tabular">1.8m</span> below danger mark. Avoid Madan Mahal underpass &amp; Omti Nala during heavy spells.
+        </p>
+      </div>
+      <div class="ews-actions">
+        <button type="button" class="hydro-btn btn-sm btn-warning" id="ewsTriggerBtn">
+          <span aria-hidden="true">⚡</span>
+          <span>Trigger Flash-Flood Alert</span>
+        </button>
+        <button type="button" class="hydro-btn btn-sm btn-ghost" id="ewsAudioToggle" aria-pressed="true" aria-label="Toggle alert audio chime">
+          <span id="ewsAudioIcon" aria-hidden="true">🔊</span>
+          <span>Sound On</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       3. SPATIAL APP SHELL: SPRING EXPANDABLE SIDEBAR + MAIN STAGE
+       ====================================================================== -->
+  <div class="app-shell">
+    <!-- Spring-Physics Expandable Left Sidebar -->
+    <aside id="leftSidebar" class="left-sidebar glass-panel" aria-label="Primary module navigation">
+      <div class="sidebar-header">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M18 3C18 3 7 15.2 7 22.5C7 28.575 11.925 33.5 18 33.5C24.075 33.5 29 28.575 29 22.5C29 15.2 18 3 18 3Z" fill="url(#shieldGrad)" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/>
+            <path d="M12.5 23.5C14.5 21.5 16.5 24.5 18.5 22.5C20.5 20.5 22.5 23.5 24 22" stroke="#E0F7FF" stroke-width="2" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="shieldGrad" x1="7" y1="3" x2="29" y2="33.5" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38BDF8"/>
+                <stop offset="1" stop-color="#0284C7"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Monsoon Shield</span>
+          <span class="brand-sub">Jabalpur Command Grid</span>
+        </div>
+        <button type="button" id="sidebarPinBtn" class="hydro-btn icon-btn sidebar-pin" aria-label="Expand or collapse sidebar" aria-expanded="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" role="tablist" aria-label="Command Modules">
+        <button type="button" class="nav-item hydro-btn active" style="--i:0" data-view="theatre" role="tab" aria-selected="true">
+          <span class="nav-icon" aria-hidden="true">🗺️</span>
+          <span class="nav-label">Theatre Map (Google UI)</span>
+        </button>
+        <button type="button" class="nav-item hydro-btn" style="--i:1" data-view="hotspots" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">📊</span>
+          <span class="nav-label">Hotspot Dashboard</span>
+        </button>
+        <button type="button" class="nav-item hydro-btn" style="--i:2" data-view="simulator" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">🌧️</span>
+          <span class="nav-label">Flood Simulator</span>
+        </button>
+        <button type="button" class="nav-item hydro-btn" style="--i:3" data-view="routes" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">🧭</span>
+          <span class="nav-label">Safe Routes</span>
+        </button>
+        <button type="button" class="nav-item hydro-btn" style="--i:4" data-view="letter" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">✉️</span>
+          <span class="nav-label">Letter (JMC Complaint)</span>
+        </button>
+        <button type="button" class="nav-item hydro-btn" style="--i:5" data-view="garbage" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">♻️</span>
+          <span class="nav-label">Local Garbage Near Me</span>
+        </button>
+        <button type="button" class="nav-item hydro-btn" style="--i:6" data-view="emergency" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">🚨</span>
+          <span class="nav-label">Emergency Directory</span>
+        </button>
+        <button type="button" class="nav-item hydro-btn" style="--i:7" data-view="about" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">🛡️</span>
+          <span class="nav-label">About</span>
+        </button>
+        <div class="nav-divider" role="separator"></div>
+        <button type="button" class="nav-item hydro-btn" style="--i:8" data-view="auth" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">👤</span>
+          <span class="nav-label">Login &amp; Credentials</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Main Stage -->
+    <div id="mainStage" class="main-stage">
+      <!-- Top Header with Multi-Style UI/UX Switcher -->
+      <header class="top-header glass-panel">
+        <div class="header-left">
+          <button type="button" id="mobileMenuBtn" class="hydro-btn icon-btn mobile-only" aria-label="Open navigation menu">☰</button>
+          <div>
+            <h1 class="header-greeting" id="headerGreeting">Welcome, Jabalpur Citizen</h1>
+            <p class="header-subline" id="headerWardSubline">Ward 41 • Shakti Nagar / Badanpur</p>
+          </div>
+        </div>
+
+        <div class="header-telemetry" aria-label="Live telemetry">
+          <div class="telemetry-pill">
+            <span class="pill-label">Rain</span>
+            <span class="pill-value mono tabular" id="headerRainStat">42 mm/hr</span>
+          </div>
+          <div class="telemetry-pill">
+            <span class="pill-label">Bargi</span>
+            <span class="pill-value mono tabular" id="headerBargiStat">1,420 m³/s</span>
+          </div>
+          <div class="telemetry-pill">
+            <span class="pill-label">Hazards</span>
+            <span class="pill-value mono tabular text-amber" id="headerHazardCount">10 Active</span>
+          </div>
+        </div>
+
+        <div class="header-controls">
+          <!-- UI/UX Multi-Style Engine Switcher -->
+          <div class="theme-switcher-wrap">
+            <label for="themeSwitcher" class="sr-only">UI/UX Style Switcher</label>
+            <select id="themeSwitcher" class="glass-select theme-select" title="Switch UI/UX Visual Theme">
+              <option value="liquid-glass">Style: 2026 Liquid Glass</option>
+              <option value="spatial-bento">Style: Spatial Bento Dark</option>
+              <option value="neo-brutal">Style: Neo-Brutalism Alert</option>
+              <option value="cyber-radar">Style: Cyber-Tactical Radar</option>
+              <option value="swiss-daylight">Style: Swiss Daylight</option>
+              <option value="neumorphic">Style: Neumorphic Tactile</option>
+            </select>
+          </div>
+
+          <button type="button" id="motionPillBtn" class="hydro-btn glass-pill-toggle" aria-pressed="false" title="Pause or play waterfall and interface motion">
+            <span id="motionPillIcon" aria-hidden="true">⏸</span>
+            <span id="motionPillLabel">Pause Motion</span>
+          </button>
+
+          <div class="user-chip">
+            <span class="user-avatar" id="headerUserAvatar" aria-hidden="true">JR</span>
+            <div class="user-meta">
+              <span class="user-name" id="headerUserName">Guest Resident</span>
+              <span class="user-ward" id="headerUserRole">Citizen Mode</span>
+            </div>
+          </div>
+          <button type="button" class="hydro-btn btn-sm btn-primary" id="headerAuthActionBtn">Sign In</button>
+        </div>
+      </header>
+
+      <main id="viewContainer" class="view-container" tabindex="-1">
+        <!-- ================================================================
+             VIEW 1: GOOGLE MAPS-STYLE THEATRE MODE + SUB-THEATRE FEED
+             ================================================================ -->
+        <section id="view-theatre" class="module-view active" aria-label="Google Maps-Style Jabalpur Theatre Map">
+          <div class="theatre-shell glass-panel">
+            <div class="theatre-viewport">
+              <!-- Leaflet Google Maps-style Canvas Container -->
+              <div id="mapTiltStage" class="map-tilt-stage">
+                <div id="leafletMap" aria-label="Interactive Jabalpur Google Maps-style Flood &amp; Drainage Map"></div>
+              </div>
+
+              <!-- TOP-LEFT: Google-Style Search Bar + Directions Card -->
+              <div class="gmap-topleft-stack">
+                <div class="gmap-search-box glass-surface">
+                  <span class="gmap-search-icon" aria-hidden="true">🔍</span>
+                  <label for="mapSearchInput" class="sr-only">Search Jabalpur wards, ghats, or open drains</label>
+                  <input
+                    type="search"
+                    id="mapSearchInput"
+                    class="gmap-search-input"
+                    placeholder="Search Jabalpur wards, ghats, or open drains..."
+                    autocomplete="off"
+                  />
+                  <button type="button" id="toggleDirectionsBtn" class="hydro-btn btn-xs btn-accent" title="Toggle Peace-of-Mind Safe Route Directions">
+                    🧭 Directions
+                  </button>
+                  <div id="mapSearchResults" class="gmap-search-dropdown hidden" role="listbox"></div>
+                </div>
+
+                <!-- Google Directions-style Elevated Safe Route Planner -->
+                <div id="gmapDirectionsCard" class="gmap-directions-card glass-surface">
+                  <div class="directions-head">
+                    <strong>Peace-of-Mind Safe Route</strong>
+                    <span class="safe-route-badge" id="safeRouteDrainBadge">✓ 0 Open Drains on Route</span>
+                  </div>
+                  <div class="hud-route-mini">
+                    <label class="sr-only" for="theatreOriginSelect">From</label>
+                    <select id="theatreOriginSelect" class="glass-select"></select>
+                    <span class="route-arrow" aria-hidden="true">→</span>
+                    <label class="sr-only" for="theatreDestSelect">To</label>
+                    <select id="theatreDestSelect" class="glass-select"></select>
+                    <button type="button" id="theatreCalcRouteBtn" class="hydro-btn btn-sm btn-primary">Go</button>
+                  </div>
+                  <div id="theatreRouteSummary" class="route-mini-summary mono tabular">
+                    5.7 km • ~17 mins • Elevated Dry Ridge Corridor
+                  </div>
+                </div>
+              </div>
+
+              <!-- TOP-CENTER: Floating Interactive Map Layer Pills -->
+              <div class="gmap-layer-pills glass-surface" role="group" aria-label="Interactive map layers">
+                <button type="button" class="hydro-btn layer-btn active" data-layer="heatmap" aria-pressed="true">
+                  🌡️ Waterlogging Heatmap
+                </button>
+                <button type="button" class="hydro-btn layer-btn active" data-layer="narmada" aria-pressed="true">
+                  🌊 Narmada &amp; Bargi Outflow
+                </button>
+                <button type="button" class="hydro-btn layer-btn active" data-layer="manholes" aria-pressed="true">
+                  ⚠️ Uncovered Manholes
+                </button>
+                <button type="button" class="hydro-btn layer-btn active" data-layer="saferoute" aria-pressed="true">
+                  🛡️ Safe Route
+                </button>
+              </div>
+
+              <!-- BOTTOM-LEFT: Google Maps Base View Switcher + Info Card -->
+              <div class="gmap-bottomleft-stack">
+                <div id="mapInspector" class="map-inspector glass-surface">
+                  <div class="inspector-header">
+                    <span class="inspector-tag" id="inspectorTag">Jabalpur Spatial GIS • 23.1815°N</span>
+                    <button type="button" id="inspectorActionBtn" class="hydro-btn btn-xs btn-primary">Draft JMC Letter</button>
+                  </div>
+                  <h3 id="inspectorTitle">Click any pin, Narmada ghat, or flood zone</h3>
+                  <p id="inspectorBody">
+                    Inspect uncovered drainage chambers, verify citizen warnings, or check Bargi Dam outflow levels along Gwarighat, Tilwara Ghat, and Bhedaghat.
+                  </p>
+                  <div class="inspector-metrics mono tabular" id="inspectorMetrics">
+                    <span>23.1815° N</span>
+                    <span>79.9864° E</span>
+                    <span>Jabalpur, MP</span>
+                  </div>
+                </div>
+
+                <!-- Base Tile View Switcher Pill -->
+                <div class="gmap-view-switcher glass-surface" role="group" aria-label="Map tile style">
+                  <button type="button" class="hydro-btn btn-xs map-tile-btn active" data-basemap="street" aria-pressed="true">Street Map</button>
+                  <button type="button" class="hydro-btn btn-xs map-tile-btn" data-basemap="satellite" aria-pressed="false">Satellite Hybrid</button>
+                  <button type="button" class="hydro-btn btn-xs map-tile-btn" data-basemap="radar" aria-pressed="false">Dark Tactical Radar</button>
+                </div>
+              </div>
+
+              <!-- BOTTOM-RIGHT: Zoom, GPS Recenter, 3D Tilt & Pin Mode -->
+              <div class="gmap-bottomright-controls">
+                <button type="button" id="mapAddPinMode" class="hydro-btn btn-sm glass-surface" aria-pressed="false" title="Click map to drop an uncovered drain pin">
+                  + Flag Open Drain
+                </button>
+                <button type="button" id="mapTiltToggleBtn" class="hydro-btn btn-sm glass-surface" aria-pressed="false" title="Toggle 3D terrain tilt preview">
+                  3D Tilt
+                </button>
+                <button type="button" id="mapGpsBtn" class="hydro-btn icon-btn glass-surface" aria-label="Recenter on my GPS location" title="My GPS Location">
+                  ⌖
+                </button>
+                <div class="gmap-zoom-stack glass-surface">
+                  <button type="button" id="mapZoomIn" class="hydro-btn icon-btn" aria-label="Zoom in">+</button>
+                  <button type="button" id="mapZoomOut" class="hydro-btn icon-btn" aria-label="Zoom out">−</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-Theatre Live Community Notification Tab -->
+          <section class="sub-theatre-feed glass-panel" aria-label="Live community complaints feed">
+            <div class="feed-header">
+              <div class="feed-title-wrap">
+                <h3>Sub-Theatre Citizen Complaint Feed</h3>
+                <span class="feed-subtitle">Live reports from Jabalpur neighborhoods — verify hazards or drop a pin from the Letter module</span>
+              </div>
+              <div class="feed-filters" role="group" aria-label="Filter complaint feed">
+                <button type="button" class="hydro-btn btn-xs feed-filter active" data-filter="all">All</button>
+                <button type="button" class="hydro-btn btn-xs feed-filter" data-filter="manhole">Open Manholes</button>
+                <button type="button" class="hydro-btn btn-xs feed-filter" data-filter="waterlog">Waterlogging</button>
+                <button type="button" class="hydro-btn btn-xs feed-filter" data-filter="drain">Choked Nullahs</button>
+              </div>
+            </div>
+            <div id="communityFeedList" class="feed-list" aria-live="polite"></div>
+          </section>
+        </section>
+
+        <!-- ================================================================
+             VIEW 2: WATERLOGGING HOTSPOT DASHBOARD (BENTO GRID)
+             ================================================================ -->
+        <section id="view-hotspots" class="module-view" aria-label="Waterlogging Hotspot Dashboard">
+          <div class="section-header glass-panel">
+            <div>
+              <h2>Ward Waterlogging &amp; Drainage Telemetry</h2>
+              <p class="muted-copy">Real-time depth readings and nullah load across Wright Town, Madan Mahal, Civic Centre, Garha, Adhartal, Ranjhi, and Shakti Nagar.</p>
+            </div>
+            <div class="filter-controls">
+              <label for="hotspotSort" class="sr-only">Sort hotspots</label>
+              <select id="hotspotSort" class="glass-select">
+                <option value="depth">Sort by Water Depth</option>
+                <option value="capacity">Sort by Drain Load (%)</option>
+                <option value="hazards">Sort by Open Manholes</option>
+              </select>
+            </div>
+          </div>
+          <div class="bento-summary-row" id="hotspotSummaryRow"></div>
+          <div class="bento-grid" id="hotspotBentoGrid"></div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 3: RAINFALL-BASED FLOOD SIMULATOR
+             ================================================================ -->
+        <section id="view-simulator" class="module-view" aria-label="Rainfall-based flood simulator">
+          <div class="sim-layout">
+            <div class="sim-controls glass-panel">
+              <h2>Rainfall Surge &amp; Drain Overflow Simulator</h2>
+              <p class="muted-copy">Adjust rainfall intensity (`0–150 mm/hr`), spell duration, and Bargi Dam gates to expand live flood risk zones on the Theatre Map and forecast drain overflow.</p>
+
+              <div class="slider-group">
+                <div class="slider-head">
+                  <label for="simRainSlider">Rainfall Intensity</label>
+                  <span class="mono tabular slider-val" id="simRainVal">42 mm/hr</span>
+                </div>
+                <input type="range" id="simRainSlider" min="0" max="150" step="2" value="42" />
+                <div class="slider-scale mono"><span>0 mm/hr</span><span>75 mm/hr</span><span>150 mm/hr</span></div>
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-head">
+                  <label for="simDurationSlider">Storm Duration Horizon</label>
+                  <span class="mono tabular slider-val" id="simDurationVal">3 hrs</span>
+                </div>
+                <input type="range" id="simDurationSlider" min="1" max="6" step="1" value="3" />
+                <div class="slider-scale mono"><span>1 hr</span><span>3 hrs</span><span>6 hrs</span></div>
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-head">
+                  <label for="simBargiSlider">Bargi Dam Open Gates</label>
+                  <span class="mono tabular slider-val" id="simBargiVal">4 Gates</span>
+                </div>
+                <input type="range" id="simBargiSlider" min="0" max="14" step="1" value="4" />
+                <div class="slider-scale mono"><span>0 Gates</span><span>7 Gates</span><span>14 Gates</span></div>
+              </div>
+
+              <div class="sim-presets">
+                <button type="button" class="hydro-btn btn-sm sim-preset" data-rain="20" data-dur="2" data-gates="2">Light Spell</button>
+                <button type="button" class="hydro-btn btn-sm sim-preset" data-rain="78" data-dur="4" data-gates="6">Heavy Monsoon</button>
+                <button type="button" class="hydro-btn btn-sm btn-warning sim-preset" data-rain="135" data-dur="6" data-gates="12">Cloudburst Surge</button>
+              </div>
+            </div>
+
+            <div class="sim-results glass-panel">
+              <div class="sim-kpi-strip" id="simKpiStrip"></div>
+              <div class="sim-chart-wrap">
+                <h3>1–6 Hour Nullah Capacity &amp; Overflow Curve</h3>
+                <canvas id="simHydrographCanvas" height="220"></canvas>
+              </div>
+              <h3>Projected Drain Overflow Status</h3>
+              <div class="sim-breach-list" id="simBreachList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 4: SAFE ROUTES
+             ================================================================ -->
+        <section id="view-routes" class="module-view" aria-label="Safe Route Navigation">
+          <div class="routes-layout">
+            <div class="glass-panel route-planner-card">
+              <h2>Peace-of-Mind Safe Route Planner</h2>
+              <p class="muted-copy">Finds higher-elevation, dry Jabalpur road corridors avoiding submerged underpasses, overflowing nullahs, and open drainage chambers.</p>
+
+              <form id="safeRouteForm" class="route-form">
+                <div class="form-row">
+                  <label for="routeOrigin">Starting Locality</label>
+                  <select id="routeOrigin" class="glass-select"></select>
+                </div>
+                <div class="form-row">
+                  <label for="routeDest">Destination Locality</label>
+                  <select id="routeDest" class="glass-select"></select>
+                </div>
+                <div class="form-row">
+                  <label for="routeMode">Travel Mode</label>
+                  <select id="routeMode" class="glass-select">
+                    <option value="walk">On Foot / Elderly Accessible</option>
+                    <option value="two_wheeler" selected>Two-Wheeler / Scooter</option>
+                    <option value="car">Four-Wheeler / Ambulance</option>
+                  </select>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="hydro-btn btn-primary">Calculate Safe Route</button>
+                  <button type="button" id="viewRouteOnMapBtn" class="hydro-btn btn-accent">Show on Theatre Map</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="glass-panel route-output-card" id="safeRouteDetails"></div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 5: LETTER (OFFICIAL JMC CITIZEN GRIEVANCE GENERATOR)
+             ================================================================ -->
+        <section id="view-letter" class="module-view" aria-label="Formal JMC Grievance Letter">
+          <div class="letter-layout">
+            <form id="jmcLetterForm" class="glass-panel letter-form-panel">
+              <h2>Official JMC Grievance Generator</h2>
+              <p class="muted-copy">Draft an official petition addressed to the Jabalpur Municipal Corporation (JMC). Submitting publishes to the live feed AND drops a live hazard pin on the Jabalpur map.</p>
+
+              <div class="form-grid-2">
+                <div class="field-group">
+                  <label for="letterName">Citizen Name *</label>
+                  <input type="text" id="letterName" class="glass-input" required autocomplete="name" placeholder="e.g., Aarav Tiwari" />
+                </div>
+                <div class="field-group">
+                  <label for="letterPhone">Mobile Number *</label>
+                  <input type="tel" id="letterPhone" class="glass-input" required autocomplete="tel" placeholder="e.g., +91 98260 41208" />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field-group">
+                  <label for="letterWard">Ward Number &amp; Locality *</label>
+                  <input type="text" id="letterWard" class="glass-input" required placeholder="e.g., Ward 41 — Shakti Nagar / Badanpur" />
+                </div>
+                <div class="field-group">
+                  <label for="letterLandmark">Exact Landmark *</label>
+                  <input type="text" id="letterLandmark" class="glass-input" required placeholder="e.g., Near Badanpur Main Culvert" />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field-group">
+                  <label for="letterCategory">Hazard Type *</label>
+                  <select id="letterCategory" class="glass-select">
+                    <option value="Uncovered Drainage Chamber">Uncovered Drainage Chamber</option>
+                    <option value="Choked Nullah">Choked Nullah</option>
+                    <option value="Severe Waterlogging">Severe Waterlogging</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="letterUrgency">Urgency *</label>
+                  <select id="letterUrgency" class="glass-select">
+                    <option value="Critical — Immediate Life Hazard">Critical — Immediate Life Hazard</option>
+                    <option value="High — Commute Blocked">High — Commute Blocked</option>
+                    <option value="Moderate — Preventive Clearance">Moderate — Preventive Clearance</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="letterDetails">Field Observations</label>
+                <textarea id="letterDetails" class="glass-textarea" rows="3" placeholder="Water depth, missing manhole cover dimensions, or garbage blockage details..."></textarea>
+              </div>
+
+              <div class="field-group">
+                <label for="letterPhotoInput">Photo Evidence (Optional)</label>
+                <div class="evidence-dropzone">
+                  <input type="file" id="letterPhotoInput" accept="image/*" />
+                  <span id="letterPhotoStatus">Attach site photo for municipal documentation</span>
+                </div>
+                <div id="letterPhotoPreview" class="photo-preview-box hidden"></div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="hydro-btn btn-primary">Submit to Live Feed &amp; Map</button>
+                <button type="button" id="copyLetterBtn" class="hydro-btn">Copy Letter</button>
+                <button type="button" id="downloadLetterBtn" class="hydro-btn">Download .TXT</button>
+                <button type="button" id="printLetterBtn" class="hydro-btn">Print / PDF</button>
+              </div>
+              <div id="letterSubmitFeedback" class="status-banner" role="status"></div>
+            </form>
+
+            <div class="glass-panel letter-preview-panel">
+              <div class="preview-bar">
+                <span class="mono">Live Municipal Complaint Preview</span>
+                <span class="badge-pill mono" id="letterRefPreview">REF: JMC-DRAFT</span>
+              </div>
+              <article id="letterPreviewDocument" class="formal-letter-paper" aria-live="polite"></article>
+              <div class="submitted-letters-box">
+                <h4>Submitted Petitions (<span id="submittedLetterCount" class="tabular">0</span>)</h4>
+                <div id="submittedLettersList" class="submitted-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 6: LOCAL GARBAGE NEAR ME
+             ================================================================ -->
+        <section id="view-garbage" class="module-view" aria-label="Local Garbage Near Me">
+          <div class="glass-panel garbage-hero">
+            <div>
+              <h2>Local Garbage Near Me — Drain-Choke Prevention</h2>
+              <p class="muted-copy">Share your device GPS to locate uncollected drain-choking waste piles nearby and get distance and directions to the closest JMC Zonal Office.</p>
+            </div>
+            <div class="geo-actions">
+              <button type="button" id="requestGeoBtn" class="hydro-btn btn-primary">Check My Location (GPS)</button>
+              <button type="button" id="demoGeoBtn" class="hydro-btn">Use Badanpur Coordinates</button>
+            </div>
+          </div>
+
+          <div id="geoStatusCard" class="glass-panel geo-status-bar mono" role="status">
+            Awaiting geolocation permission — click "Check My Location (GPS)" or test with Badanpur coordinates.
+          </div>
+
+          <div class="garbage-grid">
+            <div class="glass-panel">
+              <h3>Closest JMC Zonal Offices</h3>
+              <div id="nearestJmcList" class="card-stack"></div>
+            </div>
+            <div class="glass-panel">
+              <h3>Nearby Drain-Choking Garbage Hotspots</h3>
+              <div id="nearbyGarbageList" class="card-stack"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 7: EMERGENCY RESOURCE DIRECTORY
+             ================================================================ -->
+        <section id="view-emergency" class="module-view" aria-label="Emergency Resource Directory">
+          <div class="section-header glass-panel">
+            <div>
+              <h2>Emergency Resource &amp; Shelter Directory</h2>
+              <p class="muted-copy">Quick-dial cards for JMC Flood Control, NDRF/SDRF, Police (112), Ambulance (108), Electricity Faults (1912), and nearest relief shelters.</p>
+            </div>
+          </div>
+          <div class="emergency-grid" id="emergencyContactsGrid"></div>
+          <div class="glass-panel shelters-panel">
+            <h3>Elevated Flood Relief Shelters</h3>
+            <div class="bento-grid" id="emergencySheltersGrid"></div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 8: ABOUT
+             ================================================================ -->
+        <section id="view-about" class="module-view" aria-label="About Project Monsoon Shield">
+          <div class="glass-panel about-card">
+            <h2>Why Project Monsoon Shield Exists</h2>
+            <p class="lead-copy">
+              Built by a civic-tech collective for Jabalpur residents, Project Monsoon Shield transforms fragmented drainage warnings and neighborhood complaints into calm, life-saving spatial awareness—protecting commuters, street vendors, and elderly residents from submerged open drains and flash waterlogging.
+            </p>
+            <div class="about-pillars">
+              <div class="pillar-card glass-surface">
+                <h3>Narmada &amp; Nullah Awareness</h3>
+                <p>Tracks Bargi Dam spillway releases, Gwarighat–Bhedaghat river levels, and Omti &amp; Khandari Nala saturation on a Google Maps-style GIS theatre.</p>
+              </div>
+              <div class="pillar-card glass-surface">
+                <h3>Open Chamber Visibility</h3>
+                <p>Sonar-pulsing crimson pins expose uncovered drainage chambers hidden beneath murky floodwater before someone steps or rides in.</p>
+              </div>
+              <div class="pillar-card glass-surface">
+                <h3>Elevated Safe Routes</h3>
+                <p>Prioritizes higher-elevation ridge corridors (Rampur, Sadar, Civil Lines, Medical Ridge) with verified zero-open-drain routing.</p>
+              </div>
+              <div class="pillar-card glass-surface">
+                <h3>Direct JMC Accountability</h3>
+                <p>Pairs GPS drain-choke discovery with formal grievance letters that instantly broadcast to the live citizen feed and city map.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 9: LOGIN & CREDENTIAL PERSISTENCE
+             ================================================================ -->
+        <section id="view-auth" class="module-view" aria-label="Login and saved credentials">
+          <div class="auth-stage">
+            <div class="auth-card glass-panel">
+              <div class="auth-biometric-ring" aria-hidden="true">
+                <div class="ring-outer"></div>
+                <div class="ring-inner">💧</div>
+              </div>
+              <div class="auth-header">
+                <h2 id="authModalTitle">Sign In &amp; Save Ward Profile</h2>
+                <p class="muted-copy">Your Name, Ward, UI/UX Style, active tab, and map settings restore automatically across reloads.</p>
+              </div>
+
+              <div class="demo-profiles">
+                <button type="button" id="fillCitizenDemoBtn" class="hydro-btn btn-accent btn-full">
+                  Demo Jabalpur Citizen Login (Aarav Tiwari • Ward 41)
+                </button>
+                <button type="button" id="fillResponderDemoBtn" class="hydro-btn btn-sm btn-full">
+                  Demo Civic Responder (Priya Deshmukh • JMC/SDRF)
+                </button>
+              </div>
+
+              <form id="authForm" class="auth-form">
+                <div class="floating-field">
+                  <input type="text" id="authFullName" class="floating-input" placeholder=" " required autocomplete="name" />
+                  <label for="authFullName" class="floating-label">Full Name</label>
+                </div>
+
+                <div class="floating-field">
+                  <input type="text" id="authIdentifier" class="floating-input" placeholder=" " required autocomplete="username" />
+                  <label for="authIdentifier" class="floating-label">Mobile or Email</label>
+                </div>
+
+                <div class="floating-field">
+                  <input type="text" id="authWard" class="floating-input" placeholder=" " required />
+                  <label for="authWard" class="floating-label">Ward &amp; Locality (e.g., Ward 41, Shakti Nagar)</label>
+                </div>
+
+                <div class="floating-field password-field">
+                  <input type="password" id="authPassword" class="floating-input" placeholder=" " required autocomplete="current-password" />
+                  <label for="authPassword" class="floating-label">Passcode</label>
+                  <button type="button" id="togglePasswordBtn" class="hydro-btn icon-btn pw-toggle" aria-label="Show password">👁️</button>
+                </div>
+
+                <div class="auth-options">
+                  <label class="switch-row">
+                    <input type="checkbox" id="rememberMeCheck" checked />
+                    <span class="switch-slider" aria-hidden="true"></span>
+                    <span>Save Credentials &amp; Resume Session</span>
+                  </label>
+                </div>
+
+                <div class="auth-submit-row">
+                  <button type="submit" class="hydro-btn btn-primary btn-full">Save &amp; Sign In</button>
+                  <button type="button" id="logoutBtn" class="hydro-btn btn-ghost hidden">Sign Out</button>
+                </div>
+              </form>
+
+              <div id="savedSessionInfo" class="saved-session-box hidden"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       4. LIVING WATER-ORB AI CHATBOT ("JAL-MITRA")
+       ====================================================================== -->
+  <div class="chatbot-anchor">
+    <div id="chatbotDrawer" class="chatbot-drawer glass-panel hidden" role="dialog" aria-label="Jal-Mitra AI Assistant">
+      <div class="chatbot-header">
+        <div class="chatbot-title">
+          <span aria-hidden="true">💧</span>
+          <div>
+            <strong>Jal-Mitra AI</strong>
+            <small>Jabalpur Monsoon &amp; Route Assistant</small>
+          </div>
+        </div>
+        <button type="button" id="chatbotCloseBtn" class="hydro-btn icon-btn" aria-label="Close AI assistant">✕</button>
+      </div>
+
+      <div id="chatbotMessages" class="chatbot-messages" aria-live="polite"></div>
+
+      <div class="chatbot-chips">
+        <button type="button" class="hydro-btn btn-xs chat-chip" data-prompt="Is Madan Mahal safe right now?">Madan Mahal?</button>
+        <button type="button" class="hydro-btn btn-xs chat-chip" data-prompt="Safe route from Shakti Nagar to Civil Lines">Safe route</button>
+        <button type="button" class="hydro-btn btn-xs chat-chip" data-prompt="Nearest flood shelter and helpline">Shelters &amp; SOS</button>
+        <button type="button" class="hydro-btn btn-xs chat-chip" data-prompt="Bargi Dam outflow status">Bargi Dam</button>
+      </div>
+
+      <form id="chatbotForm" class="chatbot-input-row">
+        <label for="chatbotInput" class="sr-only">Ask Jal-Mitra</label>
+        <input type="text" id="chatbotInput" class="glass-input" placeholder="Ask about routes, drains, or shelters..." autocomplete="off" />
+        <button type="submit" class="hydro-btn btn-primary btn-sm">Send</button>
+      </form>
+    </div>
+
+    <button type="button" id="chatbotOrbBtn" class="chatbot-orb hydro-btn" aria-label="Open Jal-Mitra AI Assistant" aria-expanded="false">
+      <svg class="orb-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <defs>
+          <filter id="waterTurbulence" x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence id="orbTurbNode" type="fractalNoise" baseFrequency="0.02 0.04" numOctaves="2" seed="3" result="noise" />
+            <feDisplacementMap id="orbDispNode" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+          <linearGradient id="orbWaterGrad" x1="16" y1="10" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#BAE6FD" />
+            <stop offset="0.5" stop-color="#38BDF8" />
+            <stop offset="1" stop-color="#0284C7" />
+          </linearGradient>
+          <clipPath id="orbDropClip">
+            <path d="M32 10C32 10 17 28 17 38.5C17 46.784 23.716 53.5 32 53.5C40.284 53.5 47 46.784 47 38.5C47 28 32 10 32 10Z" />
+          </clipPath>
+        </defs>
+        <g filter="url(#waterTurbulence)">
+          <path d="M32 10C32 10 17 28 17 38.5C17 46.784 23.716 53.5 32 53.5C40.284 53.5 47 46.784 47 38.5C47 28 32 10 32 10Z" fill="url(#orbWaterGrad)" stroke="rgba(255,255,255,0.85)" stroke-width="1.6" />
+          <g clip-path="url(#orbDropClip)">
+            <path class="orb-wave-path" d="M8 39 Q 20 33 32 39 T 56 39 T 80 39 L 80 58 L 8 58 Z" fill="rgba(224, 247, 255, 0.36)" />
+            <path class="orb-wave-path orb-wave-path-2" d="M8 43 Q 20 48 32 43 T 56 43 T 80 43 L 80 58 L 8 58 Z" fill="rgba(45, 212, 191, 0.34)" />
+          </g>
+        </g>
+      </svg>
+    </button>
+  </div>
+
+  <div id="toastContainer" class="toast-container" role="status" aria-live="polite"></div>
+
+  <!-- Leaflet 1.9.4 + GSAP 3.12 + App Modules -->
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script defer src="data.js"></script>
+  <script defer src="auth.js"></script>
+  <script defer src="map.js"></script>
+  <script defer src="modules.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
