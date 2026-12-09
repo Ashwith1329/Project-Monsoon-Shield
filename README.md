@@ -69,5 +69,5 @@ A modern web browser (Chrome, Edge, Firefox, or Brave) with internet access to l
 ### Quick Start (Static / Vanilla Build)
 1. **Clone the repository:**
    ```bash
-   git clone [https://github.com/your-username/project-monsoon-shield.git](https://github.com/your-username/project-monsoon-shield.git)
-   cd project-monsoon-shield
+   git clone (https://github.com/Ashwith1329/Project-Monsoon-Shield)
+   cd Project-Monsoon-Shield
