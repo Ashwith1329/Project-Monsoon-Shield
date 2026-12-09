@@ -1,0 +1,8 @@
+{
+  "name": "Narmada River Conservation & Environmental Intelligence",
+  "description": "Data-driven conservation platform for monitoring Narmada River water quality, identifying NGT-flagged sewer and drain diversion gaps, logging citizen pollution reports, and providing an AI environmental awareness assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,361 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@import "leaflet/dist/leaflet.css";
+
+@layer base {
+  :root {
+    --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+  z-index: 1;
+}
+
+.dark .leaflet-tile-pane {
+  filter: brightness(0.78) invert(1) contrast(1.1) hue-rotate(190deg) saturate(0.55);
+}
+
+.dark .leaflet-control-attribution {
+  background: rgba(11, 17, 23, 0.85) !important;
+  color: #94a3b8 !important;
+}
+
+.dark .leaflet-control-attribution a {
+  color: #5eead4 !important;
+}
+
+/* ==========================================================================
+   3D GLASS HERO LANDING SECTION (.gh-*)
+   ========================================================================== */
+.gh-hero {
+  --gh-bg: #000000;
+  --gh-fg: #ffffff;
+  --gh-fg-soft: rgba(255, 255, 255, 0.85);
+  --gh-fg-line: rgba(255, 255, 255, 0.8);
+  --gh-fg-stroke: rgba(255, 255, 255, 0.9);
+  --gh-cta-bg: rgba(0, 0, 0, 0.15);
+  --gh-inv-bg: #ffffff;
+  --gh-inv-fg: #000000;
+  --gh-toggle-bg: rgba(255, 255, 255, 0.08);
+  --gh-toggle-border: rgba(255, 255, 255, 0.28);
+  --gh-pad-x: clamp(20px, 6.95vw, 120px);
+
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 520px;
+  overflow: hidden;
+  background: var(--gh-bg);
+  color: var(--gh-fg);
+  font-family: 'Poppins', sans-serif;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.gh-hero.gh-light {
+  --gh-bg: #ffffff;
+  --gh-fg: #0a0c10;
+  --gh-fg-soft: rgba(10, 12, 16, 0.85);
+  --gh-fg-line: rgba(10, 12, 16, 0.72);
+  --gh-fg-stroke: rgba(10, 12, 16, 0.88);
+  --gh-cta-bg: rgba(255, 255, 255, 0.65);
+  --gh-inv-bg: #0a0c10;
+  --gh-inv-fg: #ffffff;
+  --gh-toggle-bg: rgba(10, 12, 16, 0.06);
+  --gh-toggle-border: rgba(10, 12, 16, 0.22);
+}
+
+.gh-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+.gh-canvas.dragging { cursor: grabbing; }
+
+.gh-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.gh-ui a,
+.gh-ui button {
+  pointer-events: auto;
+}
+
+.gh-nav {
+  position: absolute;
+  top: clamp(24px, 4.7vh, 40px);
+  left: var(--gh-pad-x);
+  right: var(--gh-pad-x);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.gh-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gh-fg);
+  text-decoration: none;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.gh-logo-mark {
+  display: block;
+  width: 20px;
+  height: 40px;
+  background: var(--gh-fg);
+  border-radius: 0 20px 20px 0;
+  transition: background-color 0.3s ease;
+}
+.gh-logo b { font-weight: 700; }
+.gh-logo span { font-weight: 400; }
+
+.gh-nav-right {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.8vw, 40px);
+}
+
+.gh-nav-links {
+  display: flex;
+  gap: clamp(20px, 4.1vw, 60px);
+  list-style: none;
+}
+.gh-nav-links button {
+  background: transparent;
+  border: 0;
+  color: var(--gh-fg);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  position: relative;
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 0;
+  transition: color 0.3s ease;
+}
+.gh-nav-links button::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.35s ease;
+}
+.gh-nav-links button:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.gh-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--gh-toggle-border);
+  background: var(--gh-toggle-bg);
+  color: var(--gh-fg);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+.gh-theme-toggle:hover {
+  background: var(--gh-inv-bg);
+  color: var(--gh-inv-fg);
+  border-color: var(--gh-inv-bg);
+}
+
+.gh-arrows {
+  position: absolute;
+  top: 18.9%;
+  left: 76.7%;
+  display: flex;
+  gap: 32px;
+  transform: translate(-19px, -50%);
+}
+.gh-arrow {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2.5px solid var(--gh-fg);
+  background: transparent;
+  color: var(--gh-fg);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.25s, color 0.25s, border-color 0.3s;
+}
+.gh-arrow svg { width: 18px; height: 18px; }
+.gh-arrow:hover {
+  background: var(--gh-inv-bg);
+  color: var(--gh-inv-fg);
+}
+
+.gh-dots {
+  position: absolute;
+  right: calc(var(--gh-pad-x) - 7px);
+  top: 49.4%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 33px;
+}
+.gh-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--gh-fg);
+  background: var(--gh-fg);
+  cursor: pointer;
+  transition: background 0.25s, border-color 0.3s;
+}
+.gh-dot.active { background: transparent; }
+
+.gh-tagline {
+  position: absolute;
+  left: var(--gh-pad-x);
+  bottom: clamp(40px, 7.5vh, 70px);
+  font-size: clamp(24px, 2.65vw, 44px);
+  line-height: 1.2;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  color: var(--gh-fg);
+}
+.gh-tagline strong {
+  font-weight: 700;
+  display: block;
+}
+
+.gh-cta-row {
+  position: absolute;
+  left: 45.6%;
+  right: -1vw;
+  top: 88.7%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+}
+.gh-cta {
+  flex: none;
+  padding: 0 15px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  border: 1.5px solid var(--gh-fg-soft);
+  border-radius: 6px;
+  background: var(--gh-cta-bg);
+  color: var(--gh-fg);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.25s, color 0.25s, border-color 0.3s;
+}
+.gh-cta:hover {
+  background: var(--gh-inv-bg);
+  color: var(--gh-inv-fg);
+}
+.gh-cta-line {
+  flex: 1;
+  height: 1.5px;
+  background: var(--gh-fg-line);
+  min-width: 40px;
+}
+.gh-count {
+  flex: none;
+  font-size: clamp(140px, 19.8vw, 360px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--gh-fg-stroke);
+  transform: translateY(6%);
+  user-select: none;
+}
+
+.gh-loader {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gh-fg);
+  opacity: 0.6;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+.gh-loader.done { opacity: 0; }
+
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .gh-arrows {
+    left: auto;
+    right: var(--gh-pad-x);
+    top: 15%;
+    transform: translateY(-50%);
+    gap: 14px;
+  }
+  .gh-tagline { bottom: clamp(150px, 20vh, 220px); }
+  .gh-cta-row {
+    left: var(--gh-pad-x);
+    right: -3vw;
+    top: auto;
+    bottom: 24px;
+    transform: none;
+  }
+  .gh-count { font-size: clamp(120px, 22vw, 200px); }
+}
+
+@media (max-width: 640px) {
+  .gh-nav-right { gap: 12px; }
+  .gh-nav-links { gap: 16px; }
+  .gh-nav-links button, .gh-logo { font-size: 13px; }
+  .gh-theme-toggle span { display: none; }
+  .gh-theme-toggle { padding: 0 9px; height: 30px; }
+  .gh-dots { gap: 20px; right: 16px; }
+  .gh-dot { width: 10px; height: 10px; }
+  .gh-cta-row { right: -8vw; }
+  .gh-count { font-size: 120px; }
+}
+
+@media (max-width: 420px) {
+  .gh-nav-links li:nth-child(2) { display: none; }
+}

@@ -1,0 +1,374 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection health check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Admin registry (read-only self-check; never client-writable)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+    }
+
+    // Global helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'parlapalleashwith@gmail.com'
+      );
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'locality', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'locality', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.locality is string && data.locality.size() >= 1 && data.locality.size() <= 120
+        && data.role in ['citizen', 'officer']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssistantLog(data) {
+      return data.keys().hasAll(['uid', 'question', 'answer', 'topic', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'question', 'answer', 'topic', 'createdAt'])
+        && isValidId(data.uid)
+        && data.question is string && data.question.size() >= 1 && data.question.size() <= 600
+        && data.answer is string && data.answer.size() >= 1 && data.answer.size() <= 4000
+        && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStation(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'stretch', 'lat', 'lng', 'ph', 'dissolvedOxygenMgL',
+          'bodMgL', 'codMgL', 'fecalColiformMpn', 'turbidityNtu', 'tdsMgL',
+          'sewerGapPct', 'unconnectedDrains', 'diversionStatus', 'healthScore',
+          'status', 'sampledAt', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'stretch', 'lat', 'lng', 'ph', 'dissolvedOxygenMgL',
+          'bodMgL', 'codMgL', 'fecalColiformMpn', 'turbidityNtu', 'tdsMgL',
+          'sewerGapPct', 'unconnectedDrains', 'diversionStatus', 'healthScore',
+          'status', 'sampledAt', 'updatedBy', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.stretch is string && data.stretch.size() >= 2 && data.stretch.size() <= 120
+        && data.lat is number && data.lat >= 20.0 && data.lat <= 25.0
+        && data.lng is number && data.lng >= 72.0 && data.lng <= 84.0
+        && data.ph is number && data.ph >= 0 && data.ph <= 14
+        && data.dissolvedOxygenMgL is number && data.dissolvedOxygenMgL >= 0 && data.dissolvedOxygenMgL <= 25
+        && data.bodMgL is number && data.bodMgL >= 0 && data.bodMgL <= 500
+        && data.codMgL is number && data.codMgL >= 0 && data.codMgL <= 2000
+        && data.fecalColiformMpn is number && data.fecalColiformMpn >= 0
+        && data.turbidityNtu is number && data.turbidityNtu >= 0
+        && data.tdsMgL is number && data.tdsMgL >= 0
+        && data.sewerGapPct is number && data.sewerGapPct >= 0 && data.sewerGapPct <= 100
+        && data.unconnectedDrains is int && data.unconnectedDrains >= 0 && data.unconnectedDrains <= 500
+        && data.diversionStatus in ['Diverted', 'Partial Gap', 'Untreated Discharge']
+        && data.healthScore is number && data.healthScore >= 0 && data.healthScore <= 100
+        && data.status in ['Healthy', 'Moderate', 'Critical']
+        && data.sampledAt is string && data.sampledAt.size() >= 4 && data.sampledAt.size() <= 40
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHotspot(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'location', 'stretch', 'lat', 'lng', 'drainType',
+          'estimatedFlowMld', 'stpDivertedPct', 'ngtPriority', 'status',
+          'description', 'recommendedAction', 'verifiedCount', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'location', 'stretch', 'lat', 'lng', 'drainType',
+          'estimatedFlowMld', 'stpDivertedPct', 'ngtPriority', 'status',
+          'description', 'recommendedAction', 'verifiedCount', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 140
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 140
+        && data.stretch is string && data.stretch.size() >= 2 && data.stretch.size() <= 120
+        && data.lat is number && data.lat >= 20.0 && data.lat <= 25.0
+        && data.lng is number && data.lng >= 72.0 && data.lng <= 84.0
+        && data.drainType in ['Untreated Sewer', 'Industrial Effluent', 'Solid Waste Chokepoint', 'Agricultural Runoff']
+        && data.estimatedFlowMld is number && data.estimatedFlowMld >= 0
+        && data.stpDivertedPct is number && data.stpDivertedPct >= 0 && data.stpDivertedPct <= 100
+        && data.ngtPriority in ['Critical', 'High', 'Moderate']
+        && data.status in ['Open Gap', 'Diversion In Progress', 'Mitigated']
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 600
+        && data.recommendedAction is string && data.recommendedAction.size() >= 5 && data.recommendedAction.size() <= 400
+        && data.verifiedCount is int && data.verifiedCount >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPollutionReport(data) {
+      return data.keys().hasAll([
+          'reporterUid', 'reporterName', 'locationName', 'stretch', 'lat', 'lng',
+          'category', 'severity', 'ngtDrainGap', 'description', 'status',
+          'upvotes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'reporterUid', 'reporterName', 'locationName', 'stretch', 'lat', 'lng',
+          'category', 'severity', 'ngtDrainGap', 'description', 'status',
+          'upvotes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.reporterUid)
+        && data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 100
+        && data.locationName is string && data.locationName.size() >= 2 && data.locationName.size() <= 140
+        && data.stretch is string && data.stretch.size() >= 2 && data.stretch.size() <= 120
+        && data.lat is number && data.lat >= 20.0 && data.lat <= 25.0
+        && data.lng is number && data.lng >= 72.0 && data.lng <= 84.0
+        && data.category in [
+          'Untreated Sewage Discharge',
+          'Industrial Chemical / Foam',
+          'Solid Waste / Plastic Dumping',
+          'Broken Sewer Line',
+          'Algal Bloom / Fish Mortality'
+        ]
+        && data.severity in ['Critical', 'High', 'Moderate']
+        && data.ngtDrainGap is bool
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 800
+        && data.status in ['Submitted', 'Verified', 'Remediation Ordered', 'Resolved']
+        && data.upvotes is int && data.upvotes >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReportVote(data, reportId, voterId) {
+      return data.keys().hasAll(['voterUid', 'reportId', 'createdAt'])
+        && data.keys().hasOnly(['voterUid', 'reportId', 'createdAt'])
+        && isValidId(data.voterUid)
+        && isValidId(data.reportId)
+        && data.voterUid == voterId
+        && data.reportId == reportId
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWaterQualitySample(data) {
+      return data.keys().hasAll([
+          'stationId', 'stationName', 'monthLabel', 'season', 'ph',
+          'dissolvedOxygenMgL', 'bodMgL', 'fecalColiformMpn', 'turbidityNtu',
+          'recordedByUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'stationId', 'stationName', 'monthLabel', 'season', 'ph',
+          'dissolvedOxygenMgL', 'bodMgL', 'fecalColiformMpn', 'turbidityNtu',
+          'recordedByUid', 'createdAt'
+        ])
+        && isValidId(data.stationId)
+        && data.stationName is string && data.stationName.size() >= 2 && data.stationName.size() <= 120
+        && data.monthLabel is string && data.monthLabel.size() >= 2 && data.monthLabel.size() <= 32
+        && data.season in ['Pre-Monsoon', 'Monsoon', 'Post-Monsoon']
+        && data.ph is number && data.ph >= 0 && data.ph <= 14
+        && data.dissolvedOxygenMgL is number && data.dissolvedOxygenMgL >= 0 && data.dissolvedOxygenMgL <= 25
+        && data.bodMgL is number && data.bodMgL >= 0 && data.bodMgL <= 500
+        && data.fecalColiformMpn is number && data.fecalColiformMpn >= 0
+        && data.turbidityNtu is number && data.turbidityNtu >= 0
+        && isValidId(data.recordedByUid)
+        && data.createdAt is timestamp;
+    }
+
+    // Users & strictly isolated PII
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().role == 'citizen'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'locality', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isSignedIn() && resource.data.uid == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidUserPrivate(incoming())
+          && incoming().uid == request.auth.uid
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidUserPrivate(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /assistantLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isValidId(userId) && isSignedIn() && resource.data.uid == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(logId)
+          && isOwner(userId)
+          && isValidAssistantLog(incoming())
+          && incoming().uid == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(logId) && isOwner(userId);
+      }
+    }
+
+    // Public River Monitoring Stations (Zero PII)
+    match /monitoringStations/{stationId} {
+      allow get: if isValidId(stationId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(stationId)
+        && isValidStation(incoming())
+        && incoming().id == stationId
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(stationId)
+        && isValidStation(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(stationId);
+    }
+
+    // Public Pollution Hotspots & NGT Drain Gaps (Zero PII)
+    match /hotspots/{hotspotId} {
+      allow get: if isValidId(hotspotId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(hotspotId)
+        && isValidHotspot(incoming())
+        && incoming().id == hotspotId
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(hotspotId)
+        && isValidHotspot(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(hotspotId);
+    }
+
+    // Citizen River Pollution Reports (Zero PII)
+    match /pollutionReports/{reportId} {
+      allow get: if isValidId(reportId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidPollutionReport(incoming())
+        && incoming().reporterUid == request.auth.uid
+        && incoming().status == 'Submitted'
+        && incoming().upvotes == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidPollutionReport(incoming())
+        && incoming().reporterUid == existing().reporterUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'severity', 'ngtDrainGap', 'updatedAt']))
+          || (existing().status != 'Resolved'
+              && existing().reporterUid == request.auth.uid
+              && incoming().status == existing().status
+              && incoming().upvotes == existing().upvotes
+              && incoming().diff(existing()).affectedKeys().hasOnly(['locationName', 'severity', 'description', 'updatedAt']))
+          || (existing().status != 'Resolved'
+              && incoming().status == existing().status
+              && incoming().upvotes == existing().upvotes + 1
+              && incoming().diff(existing()).affectedKeys().hasOnly(['upvotes', 'updatedAt'])
+              && existsAfter(/databases/$(database)/documents/pollutionReports/$(reportId)/votes/$(request.auth.uid)))
+        );
+      allow delete: if isValidId(reportId) && (
+        isAdmin() || (isVerifiedUser() && existing().reporterUid == request.auth.uid && existing().status == 'Submitted')
+      );
+
+      match /votes/{voterId} {
+        allow get: if isValidId(reportId) && isValidId(voterId) && isSignedIn() && (voterId == request.auth.uid || isAdmin());
+        allow list: if isValidId(reportId) && isSignedIn() && resource.data.voterUid == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(reportId)
+          && isValidId(voterId)
+          && voterId == request.auth.uid
+          && isValidReportVote(incoming(), reportId, voterId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/pollutionReports/$(reportId))
+          && getAfter(/databases/$(database)/documents/pollutionReports/$(reportId)).data.upvotes == get(/databases/$(database)/documents/pollutionReports/$(reportId)).data.upvotes + 1;
+      }
+    }
+
+    // Water Quality Time-Series Samples (Zero PII)
+    match /waterQualitySamples/{sampleId} {
+      allow get: if isValidId(sampleId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(sampleId)
+        && isValidWaterQualitySample(incoming())
+        && incoming().recordedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/monitoringStations/$(incoming().stationId));
+      allow update: if isAdmin()
+        && isValidId(sampleId)
+        && isValidWaterQualitySample(incoming())
+        && incoming().recordedByUid == existing().recordedByUid
+        && incoming().stationId == existing().stationId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(sampleId) && isAdmin();
+    }
+  }
+}

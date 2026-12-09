@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated citizen or conservation officer profile without private contact PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "locality": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["citizen", "officer"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "locality", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Strictly isolated PII document for a user (email, phone).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "MonitoringStation": {
+      "title": "MonitoringStation",
+      "description": "Narmada River hydrological and water-quality monitoring station with sewer diversion coverage.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "stretch": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "ph": { "type": "number" },
+        "dissolvedOxygenMgL": { "type": "number" },
+        "bodMgL": { "type": "number" },
+        "codMgL": { "type": "number" },
+        "fecalColiformMpn": { "type": "number" },
+        "turbidityNtu": { "type": "number" },
+        "tdsMgL": { "type": "number" },
+        "sewerGapPct": { "type": "number" },
+        "unconnectedDrains": { "type": "integer" },
+        "diversionStatus": { "type": "string", "enum": ["Diverted", "Partial Gap", "Untreated Discharge"] },
+        "healthScore": { "type": "number" },
+        "status": { "type": "string", "enum": ["Healthy", "Moderate", "Critical"] },
+        "sampledAt": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "name", "stretch", "lat", "lng", "ph", "dissolvedOxygenMgL",
+        "bodMgL", "codMgL", "fecalColiformMpn", "turbidityNtu", "tdsMgL",
+        "sewerGapPct", "unconnectedDrains", "diversionStatus", "healthScore",
+        "status", "sampledAt", "updatedBy", "updatedAt"
+      ]
+    },
+    "PollutionHotspot": {
+      "title": "PollutionHotspot",
+      "description": "Identified drain outfall or pollution hotspot flagged against NGT sewer/diversion directives.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "stretch": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "drainType": { "type": "string", "enum": ["Untreated Sewer", "Industrial Effluent", "Solid Waste Chokepoint", "Agricultural Runoff"] },
+        "estimatedFlowMld": { "type": "number" },
+        "stpDivertedPct": { "type": "number" },
+        "ngtPriority": { "type": "string", "enum": ["Critical", "High", "Moderate"] },
+        "status": { "type": "string", "enum": ["Open Gap", "Diversion In Progress", "Mitigated"] },
+        "description": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "recommendedAction": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "verifiedCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "name", "location", "stretch", "lat", "lng", "drainType",
+        "estimatedFlowMld", "stpDivertedPct", "ngtPriority", "status",
+        "description", "recommendedAction", "verifiedCount", "updatedAt"
+      ]
+    },
+    "PollutionReport": {
+      "title": "PollutionReport",
+      "description": "Citizen-submitted river pollution or untreated drain discharge report.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "locationName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "stretch": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Untreated Sewage Discharge",
+            "Industrial Chemical / Foam",
+            "Solid Waste / Plastic Dumping",
+            "Broken Sewer Line",
+            "Algal Bloom / Fish Mortality"
+          ]
+        },
+        "severity": { "type": "string", "enum": ["Critical", "High", "Moderate"] },
+        "ngtDrainGap": { "type": "boolean" },
+        "description": { "type": "string", "minLength": 10, "maxLength": 800 },
+        "status": { "type": "string", "enum": ["Submitted", "Verified", "Remediation Ordered", "Resolved"] },
+        "upvotes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "reporterUid", "reporterName", "locationName", "stretch", "lat", "lng",
+        "category", "severity", "ngtDrainGap", "description", "status",
+        "upvotes", "createdAt", "updatedAt"
+      ]
+    },
+    "ReportVote": {
+      "title": "ReportVote",
+      "description": "Atomic citizen verification vote for a pollution report.",
+      "type": "object",
+      "properties": {
+        "voterUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reportId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["voterUid", "reportId", "createdAt"]
+    },
+    "WaterQualitySample": {
+      "title": "WaterQualitySample",
+      "description": "Time-series water quality measurement linked to a monitoring station.",
+      "type": "object",
+      "properties": {
+        "stationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "stationName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "monthLabel": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "season": { "type": "string", "enum": ["Pre-Monsoon", "Monsoon", "Post-Monsoon"] },
+        "ph": { "type": "number" },
+        "dissolvedOxygenMgL": { "type": "number" },
+        "bodMgL": { "type": "number" },
+        "fecalColiformMpn": { "type": "number" },
+        "turbidityNtu": { "type": "number" },
+        "recordedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "stationId", "stationName", "monthLabel", "season", "ph",
+        "dissolvedOxygenMgL", "bodMgL", "fecalColiformMpn", "turbidityNtu",
+        "recordedByUid", "createdAt"
+      ]
+    },
+    "AssistantLog": {
+      "title": "AssistantLog",
+      "description": "Private environmental awareness assistant Q&A entry saved for a signed-in citizen.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "question": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "answer": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "question", "answer", "topic", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public-safe user profile excluding email/PII, readable only by owner or admin."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII storage for user email and private contact details."
+    },
+    "/users/{userId}/assistantLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AssistantLog" },
+      "description": "Private environmental awareness assistant Q&A logs scoped to the owning user."
+    },
+    "/monitoringStations/{stationId}": {
+      "schema": { "$ref": "#/entities/MonitoringStation" },
+      "description": "Narmada River monitoring stations with water quality parameters and sewer diversion gap telemetry."
+    },
+    "/hotspots/{hotspotId}": {
+      "schema": { "$ref": "#/entities/PollutionHotspot" },
+      "description": "Identified drain outfalls and NGT compliance pollution hotspots."
+    },
+    "/pollutionReports/{reportId}": {
+      "schema": { "$ref": "#/entities/PollutionReport" },
+      "description": "Citizen-submitted river pollution and untreated discharge reports."
+    },
+    "/pollutionReports/{reportId}/votes/{voterId}": {
+      "schema": { "$ref": "#/entities/ReportVote" },
+      "description": "Per-user atomic verification vote documents for pollution reports."
+    },
+    "/waterQualitySamples/{sampleId}": {
+      "schema": { "$ref": "#/entities/WaterQualitySample" },
+      "description": "Water quality time-series readings linked to monitoring stations."
+    }
+  }
+}
