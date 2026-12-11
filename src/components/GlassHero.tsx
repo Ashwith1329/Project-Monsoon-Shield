@@ -5,7 +5,16 @@ import { mergeVertices, mergeGeometries } from 'three/examples/jsm/utils/BufferG
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Moon, Sun } from 'lucide-react';
 
-type HeroTargetTab = 'dashboard' | 'hotspots' | 'quality' | 'report' | 'assistant';
+type HeroTargetTab =
+  | 'dashboard'
+  | 'hotspots'
+  | 'quality'
+  | 'report'
+  | 'assistant'
+  | 'about'
+  | 'contact'
+  | 'privacy'
+  | 'terms';
 
 interface GlassHeroProps {
   isDark: boolean;
@@ -738,6 +747,45 @@ export function GlassHero({ isDark, onToggleTheme, onEnterPlatform }: GlassHeroP
             {current.count}
           </span>
         </div>
+
+        <nav className="gh-legal-links" aria-label="Site Policies and Information">
+          <a
+            href="/about"
+            onClick={(e) => {
+              e.preventDefault();
+              onEnterPlatform('about');
+            }}
+          >
+            About Us
+          </a>
+          <a
+            href="/privacy-policy"
+            onClick={(e) => {
+              e.preventDefault();
+              onEnterPlatform('privacy');
+            }}
+          >
+            Privacy Policy
+          </a>
+          <a
+            href="/terms"
+            onClick={(e) => {
+              e.preventDefault();
+              onEnterPlatform('terms');
+            }}
+          >
+            Terms &amp; Conditions
+          </a>
+          <a
+            href="/contact"
+            onClick={(e) => {
+              e.preventDefault();
+              onEnterPlatform('contact');
+            }}
+          >
+            Contact Us
+          </a>
+        </nav>
 
         <div className={`gh-loader ${modelLoaded ? 'done' : ''}`}>Loading model</div>
       </div>

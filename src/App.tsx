@@ -25,6 +25,14 @@ import { WaterQualityCharts } from './components/WaterQualityCharts';
 import { HotspotsView } from './components/HotspotsView';
 import { ReportsView } from './components/ReportsView';
 import { EcoAssistantView } from './components/EcoAssistantView';
+import { PolicyPagesView } from './components/PolicyPagesView';
+import {
+  getPathForTab,
+  getTitleForTab,
+  isPolicyTab,
+  resolveInitialRoute,
+  type ActiveTab,
+} from './utils/policyNavigation';
 import type {
   HotspotStatus,
   MonitoringStation,
@@ -33,8 +41,6 @@ import type {
   StretchFilter,
   WaterQualitySample,
 } from './types';
-
-type ActiveTab = 'dashboard' | 'hotspots' | 'quality' | 'report' | 'assistant';
 
 const THEME_KEY = 'narmada_theme_mode';
 
@@ -57,8 +63,14 @@ export function App() {
   const { user, profile, authReady, isAdmin, signingIn, authError, signInWithGoogle, logOut } =
     useFirebase();
 
-  const [showHero, setShowHero] = useState(true);
-  const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+  const [initialRoute] = useState(() =>
+    typeof window !== 'undefined'
+      ? resolveInitialRoute(window.location.pathname, window.location.search)
+      : { showHero: true, activeTab: 'dashboard' as ActiveTab }
+  );
+
+  const [showHero, setShowHero] = useState(initialRoute.showHero);
+  const [activeTab, setActiveTab] = useState<ActiveTab>(initialRoute.activeTab);
   const [stretchFilter, setStretchFilter] = useState<StretchFilter>('All Stretches');
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
@@ -95,6 +107,39 @@ export function App() {
       // ignore storage errors
     }
   }, [isDark]);
+
+  useEffect(() => {
+    document.title = showHero
+      ? 'Narmada River Conservation & Environmental Intelligence'
+      : getTitleForTab(activeTab);
+  }, [showHero, activeTab]);
+
+  useEffect(() => {
+    function handlePopState() {
+      const next = resolveInitialRoute(window.location.pathname, window.location.search);
+      setShowHero(next.showHero);
+      setActiveTab(next.activeTab);
+    }
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  function navigateToTab(tab: ActiveTab) {
+    setActiveTab(tab);
+    setShowHero(false);
+    const targetPath = getPathForTab(tab);
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState(null, '', targetPath);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function returnToHero() {
+    setShowHero(true);
+    if (window.location.pathname !== '/') {
+      window.history.pushState(null, '', '/');
+    }
+  }
 
   // Bounded one-time reads on startup from Firestore
   useEffect(() => {
@@ -247,8 +292,7 @@ export function App() {
         isDark={isDark}
         onToggleTheme={() => setIsDark((d) => !d)}
         onEnterPlatform={(tab) => {
-          if (tab) setActiveTab(tab);
-          setShowHero(false);
+          navigateToTab(tab || 'dashboard');
         }}
       />
     );
@@ -264,7 +308,7 @@ export function App() {
             href="#hero"
             onClick={(e) => {
               e.preventDefault();
-              setShowHero(true);
+              returnToHero();
             }}
             title="Return to 3D Glass Hero"
             className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0 hover:opacity-80 transition-opacity"
@@ -280,7 +324,7 @@ export function App() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => navigateToTab(item.id)}
                   className={`py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
                     active
                       ? 'border-teal-700 dark:border-teal-400 text-slate-900 dark:text-slate-100'
@@ -326,7 +370,7 @@ export function App() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => navigateToTab(item.id)}
                   className={`text-xs font-medium whitespace-nowrap shrink-0 pb-1 border-b-2 cursor-pointer ${
                     active
                       ? 'border-teal-700 dark:border-teal-400 text-slate-900 dark:text-slate-100'
@@ -345,21 +389,29 @@ export function App() {
         {/* Workspace Toolbar (Filters + Theme Toggle + Firestore Sync) */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-3">
-            <label htmlFor="stretchFilter" className="text-xs font-medium text-slate-600 dark:text-slate-400">
-              Basin Stretch
-            </label>
-            <select
-              id="stretchFilter"
-              value={stretchFilter}
-              onChange={(e) => setStretchFilter(e.target.value as StretchFilter)}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111923] text-slate-900 dark:text-slate-100"
-            >
-              {STRETCH_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
+            {!isPolicyTab(activeTab) ? (
+              <>
+                <label htmlFor="stretchFilter" className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                  Basin Stretch
+                </label>
+                <select
+                  id="stretchFilter"
+                  value={stretchFilter}
+                  onChange={(e) => setStretchFilter(e.target.value as StretchFilter)}
+                  className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111923] text-slate-900 dark:text-slate-100"
+                >
+                  {STRETCH_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </>
+            ) : (
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Governance, Transparency &amp; Compliance
+              </span>
+            )}
             {syncMessage && (
               <span className="text-xs text-teal-700 dark:text-teal-400 font-medium">
                 {syncMessage}
@@ -375,7 +427,7 @@ export function App() {
           <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={() => setShowHero(true)}
+              onClick={returnToHero}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111923] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Box className="w-3.5 h-3.5" />
@@ -713,12 +765,60 @@ export function App() {
             }}
           />
         )}
+        {isPolicyTab(activeTab) && (
+          <PolicyPagesView
+            activePolicy={activeTab}
+            onSelectPolicy={(tab) => navigateToTab(tab)}
+            onBackToDashboard={() => navigateToTab('dashboard')}
+          />
+        )}
       </main>
 
       <footer className="border-t border-slate-200 dark:border-slate-800 py-5 px-4 sm:px-6 text-xs text-slate-500 dark:text-slate-400">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <span>Project Narmada River Conservation &amp; Environmental Intelligence</span>
-          <span>CPCB Water Quality Benchmarks · NGT Drain-Diversion Audit · Cloud Firestore</span>
+          <nav className="flex flex-wrap items-center gap-4" aria-label="Footer Policy Links">
+            <a
+              href="/about"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToTab('about');
+              }}
+              className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors whitespace-nowrap"
+            >
+              About Us
+            </a>
+            <a
+              href="/privacy-policy"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToTab('privacy');
+              }}
+              className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors whitespace-nowrap"
+            >
+              Privacy Policy
+            </a>
+            <a
+              href="/terms"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToTab('terms');
+              }}
+              className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors whitespace-nowrap"
+            >
+              Terms &amp; Conditions
+            </a>
+            <a
+              href="/contact"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToTab('contact');
+              }}
+              className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors whitespace-nowrap"
+            >
+              Contact Us
+            </a>
+          </nav>
         </div>
       </footer>
     </div>

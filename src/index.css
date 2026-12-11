@@ -325,6 +325,28 @@
 }
 .gh-loader.done { opacity: 0; }
 
+.gh-legal-links {
+  position: absolute;
+  left: var(--gh-pad-x);
+  bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--gh-fg-soft);
+}
+.gh-legal-links a {
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.78;
+  transition: opacity 0.2s ease;
+}
+.gh-legal-links a:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
 @media (max-width: 900px), (max-aspect-ratio: 1/1) {
   .gh-arrows {
     left: auto;
@@ -333,12 +355,17 @@
     transform: translateY(-50%);
     gap: 14px;
   }
-  .gh-tagline { bottom: clamp(150px, 20vh, 220px); }
+  .gh-tagline { bottom: clamp(175px, 22vh, 230px); }
+  .gh-legal-links {
+    bottom: 10px;
+    gap: 12px;
+    font-size: 11px;
+  }
   .gh-cta-row {
     left: var(--gh-pad-x);
     right: -3vw;
     top: auto;
-    bottom: 24px;
+    bottom: 38px;
     transform: none;
   }
   .gh-count { font-size: clamp(120px, 22vw, 200px); }
